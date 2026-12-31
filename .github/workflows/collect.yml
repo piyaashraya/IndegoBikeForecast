@@ -1,0 +1,34 @@
+# Runs the data collection script at regular intervals.
+
+name: Collect station data
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"  # every 15 minutes
+  workflow_dispatch:  # allows manual runs
+
+permissions:
+  contents: write  # required to save the data
+
+concurrency:
+  group: collect
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect data
+        run: python3 collect.py
+
+      - name: Save data to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "Update station data"
+          git pull --rebase
+          git push
